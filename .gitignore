@@ -1,0 +1,32 @@
+# Secrets — never commit
+config/homelab.env
+config/admin-wrapper.env
+config/database/postgres.env
+.env
+apps/*/.env
+
+# Runtime state
+data/*
+!data/.gitkeep
+backups/*
+!backups/.gitkeep
+proxy/Caddyfile
+proxy/conf.d/public/*.caddy
+!proxy/conf.d/public/.gitkeep
+proxy/conf.d/private/*.caddy
+!proxy/conf.d/private/admin-api.caddy
+
+# Kernel build artifacts
+kernel-services/*.ko
+kernel-services/*.o
+
+# Tooling / caches
+__pycache__/
+*.pyc
+.opencode/node_modules/
+.DS_Store
+
+# Ignore Agent File
+AGENTS.md
+PROJECT.md
+.opencode

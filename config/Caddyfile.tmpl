@@ -1,0 +1,42 @@
+# config/Caddyfile.tmpl — rendered by setup/04-caddy.sh into proxy/Caddyfile.
+# Two loopback listeners:
+#   :8080  public  (Tailscale Funnel :443 -> here)  -> conf.d/public/*.caddy
+#   :8081  private (Tailscale Serve  :8443 -> here) -> /admin/ + /admin/api/* -> :4002
+{
+	admin off
+	auto_https off
+}
+
+http://127.0.0.1:__CADDY_PUBLIC_PORT__ {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	import conf.d/public/*.caddy
+	respond /health 200
+}
+
+http://127.0.0.1:__CADDY_PRIVATE_PORT__ {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cache-Control no-store
+	}
+
+	# Dashboard must be served with a trailing slash so relative "api/..." works.
+	redir /admin /admin/ 308
+
+	# Private drop-ins first: admin-api.caddy handles /admin/api/* -> 127.0.0.1:4002.
+	import conf.d/private/*.caddy
+
+	# Static admin SPA served directly from disk (no extra container).
+	handle_path /admin/* {
+		root * __HOMELAB_ROOT__/web/admin
+		try_files {path} /index.html
+		file_server
+	}
+
+	respond /health 200
+}

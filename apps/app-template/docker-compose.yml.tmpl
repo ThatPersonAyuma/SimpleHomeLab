@@ -1,0 +1,43 @@
+services:
+  __APP__:
+    image: __IMAGE__
+    container_name: __APP__
+    restart: unless-stopped
+    mem_limit: ${MEM_LIMIT:-__MEM__}
+    cpus: ${CPU_LIMIT:-__CPUS__}
+    ports:
+      - "127.0.0.1:${APP_PORT:-__PORT__}:${CONTAINER_PORT:-__CONTAINER_PORT__}"
+    environment:
+      TZ: UTC
+      DB_MODE: ${DB_MODE:-sqlite}
+      DB_HOST: ${DB_HOST:-homelab-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-__DB_NAME__}
+      DB_USER: ${DB_USER:-__DB_NAME__}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      SQLITE_PATH: ${SQLITE_PATH:-/data/app.db}
+      SQLITE_JOURNAL_MODE: ${SQLITE_JOURNAL_MODE:-WAL}
+      SQLITE_SYNCHRONOUS: ${SQLITE_SYNCHRONOUS:-NORMAL}
+      SQLITE_BUSY_TIMEOUT_MS: ${SQLITE_BUSY_TIMEOUT_MS:-5000}
+    volumes:
+      - "../../data/apps/__APP__:/data"
+    networks:
+      - default
+      - homelab-db
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:__CONTAINER_PORT__/health', timeout=3)\" || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "${DOCKER_LOG_MAX_SIZE:-10m}"
+        max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
+networks:
+  homelab-db:
+    external: true
+    name: homelab-db

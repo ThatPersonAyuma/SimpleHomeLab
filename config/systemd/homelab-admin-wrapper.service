@@ -1,0 +1,29 @@
+[Unit]
+Description=Homelab Admin API wrapper (loopback 127.0.0.1:4002)
+Documentation=file:/opt/homelab/PROJECT.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homelab-admin
+Group=homelab-admin
+WorkingDirectory=/opt/homelab
+EnvironmentFile=-/opt/homelab/config/admin-wrapper.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/homelab/admin/wrapper/server.py
+Restart=on-failure
+RestartSec=3
+
+# Privilege model (see setup/07-admin-wrapper.sh):
+#   The wrapper runs as the unprivileged "homelab-admin" user and calls the four
+#   scripts through a narrow sudoers rule. NoNewPrivileges MUST stay "no",
+#   otherwise sudo is blocked and the wrapper cannot manage Docker/PostgreSQL.
+NoNewPrivileges=no
+PrivateTmp=true
+ProtectHome=read-only
+MemoryMax=128M
+CPUQuota=25%
+
+[Install]
+WantedBy=multi-user.target

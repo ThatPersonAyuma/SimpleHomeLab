@@ -1,0 +1,10 @@
+# /etc/sudoers.d/homelab-admin-wrapper
+# Narrow, argument-less NOPASSWD rules for the unprivileged wrapper service.
+# The scripts themselves enforce allowlists, regex validation, budget checks,
+# confirmation flags, and never delete data volumes.
+#
+# Install with: visudo -cf <this file> && install -m 0440 ... /etc/sudoers.d/
+homelab-admin ALL=(root) NOPASSWD: /opt/homelab/scripts/docker-admin.sh
+homelab-admin ALL=(root) NOPASSWD: /opt/homelab/scripts/sysinfo.sh
+homelab-admin ALL=(root) NOPASSWD: /opt/homelab/scripts/deploy-app.sh
+homelab-admin ALL=(root) NOPASSWD: /opt/homelab/scripts/database-admin.sh

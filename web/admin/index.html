@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Homelab Admin</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Homelab Admin</h1>
+      <span class="subtitle">private tailnet path &middot; loopback services only</span>
+    </div>
+    <form id="auth-form" class="auth" autocomplete="off">
+      <label class="sr-only" for="token-input">Admin bearer token</label>
+      <input id="token-input" type="password" placeholder="Admin bearer token"
+             autocomplete="off" spellcheck="false" autocapitalize="off">
+      <button type="submit">Unlock</button>
+      <button type="button" id="lock-btn" class="secondary" hidden>Lock</button>
+    </form>
+  </header>
+
+  <main>
+    <nav class="tabs" role="tablist" aria-label="Admin sections">
+      <button type="button" class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+      <button type="button" class="tab" data-tab="images" role="tab" aria-selected="false">Images</button>
+      <button type="button" class="tab" data-tab="containers" role="tab" aria-selected="false">Containers</button>
+      <button type="button" class="tab" data-tab="limits" role="tab" aria-selected="false">Limits</button>
+      <button type="button" class="tab" data-tab="database" role="tab" aria-selected="false">Databases</button>
+      <button type="button" class="tab" data-tab="create" role="tab" aria-selected="false">New App</button>
+      <button type="button" class="tab" data-tab="audit" role="tab" aria-selected="false">Audit</button>
+    </nav>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <section id="panel-overview" class="panel active" role="tabpanel">
+      <div class="cards" id="overview-cards"></div>
+      <div class="card">
+        <h2>Services</h2>
+        <div id="services-list" class="services"></div>
+      </div>
+    </section>
+
+    <section id="panel-images" class="panel" role="tabpanel">
+      <div class="toolbar">
+        <h2>Images</h2>
+        <button type="button" id="images-refresh" class="secondary">Refresh</button>
+      </div>
+      <form id="pull-form" class="inline-form" autocomplete="off">
+        <label class="sr-only" for="pull-image">Image reference</label>
+        <input id="pull-image" type="text" placeholder="nginx:alpine"
+               spellcheck="false" autocapitalize="off" required>
+        <button type="submit">Pull image</button>
+      </form>
+      <div class="toolbar">
+        <button type="button" id="prune-btn" class="danger">Prune dangling images</button>
+        <span class="muted">Volumes are never pruned or removed.</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Image</th><th>ID</th><th>Size</th><th>Created</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="images-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-containers" class="panel" role="tabpanel">
+      <div class="toolbar">
+        <h2>Containers</h2>
+        <button type="button" id="containers-refresh" class="secondary">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Image</th><th>State</th><th>Status</th><th>Ports</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="containers-body"></tbody>
+        </table>
+      </div>
+      <p class="muted">Removing a container never deletes data volumes (no <code>-v</code>).</p>
+    </section>
+
+    <section id="panel-limits" class="panel" role="tabpanel">
+      <div class="toolbar">
+        <h2>Resource limits</h2>
+        <button type="button" id="limits-refresh" class="secondary">Refresh</button>
+      </div>
+      <div id="budget-indicator" class="budget"></div>
+      <div id="limits-list" class="limits-list"></div>
+    </section>
+
+    <section id="panel-database" class="panel" role="tabpanel">
+      <div class="toolbar">
+        <h2>Shared PostgreSQL</h2>
+        <button type="button" id="database-refresh" class="secondary">Refresh</button>
+      </div>
+      <div id="database-summary" class="cards"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>App</th><th>DB mode</th><th>Database / role</th><th>SQLite path</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="database-body"></tbody>
+        </table>
+      </div>
+      <p class="muted">Passwords are never shown. PostgreSQL apps use a dedicated <code>app_&lt;name&gt;</code> role/database; SQLite apps use local WAL files under <code>/data</code>.</p>
+    </section>
+
+    <section id="panel-create" class="panel" role="tabpanel">
+      <h2>Add a new service</h2>
+      <form id="create-form" class="create-form" autocomplete="off">
+        <label>App name
+          <input id="create-app" type="text" placeholder="myapp" required spellcheck="false" autocapitalize="off">
+        </label>
+        <label>Image
+          <input id="create-image" type="text" placeholder="nginx:alpine" required spellcheck="false" autocapitalize="off">
+        </label>
+        <label>Host port (127.0.0.1)
+          <input id="create-port" type="number" min="1" max="65535" value="3010" required>
+        </label>
+        <label>Container port
+          <input id="create-container-port" type="number" min="1" max="65535" value="80" required>
+        </label>
+        <label>mem_limit
+          <input id="create-mem" type="text" value="256m" required spellcheck="false">
+        </label>
+        <label>cpus
+          <input id="create-cpus" type="text" value="0.50" required spellcheck="false">
+        </label>
+        <label>Tier
+          <select id="create-tier">
+            <option value="public">public</option>
+            <option value="private">private</option>
+          </select>
+        </label>
+        <label>Database mode
+          <select id="create-db-mode">
+            <option value="sqlite">sqlite (local WAL)</option>
+            <option value="postgres">postgres (shared, dedicated role)</option>
+          </select>
+        </label>
+        <label class="checkbox">
+          <input id="create-deploy" type="checkbox">
+          Deploy immediately (runs deploy-app.sh)
+        </label>
+        <div class="form-actions">
+          <button type="submit">Create service</button>
+        </div>
+      </form>
+      <p class="muted">Scaffolds <code>apps/&lt;name&gt;</code> from the safe template (127.0.0.1 bind, limits, healthcheck, DB helper) with server-side validation. PostgreSQL mode provisions credentials during deploy.</p>
+    </section>
+
+    <section id="panel-audit" class="panel" role="tabpanel">
+      <div class="toolbar">
+        <h2>Audit log</h2>
+        <form id="audit-form" class="inline-form" autocomplete="off">
+          <label for="audit-lines">Lines</label>
+          <input id="audit-lines" type="number" min="1" max="500" value="50">
+          <button type="submit" class="secondary">Load</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>OK</th><th>Message</th></tr>
+          </thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Token kept only in this browser tab (sessionStorage) or memory. No external CDN.</span>
+  </footer>
+</body>
+</html>

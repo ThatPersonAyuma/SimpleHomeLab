@@ -1,0 +1,10 @@
+[Unit]
+Description=Homelab safe disk cleanup (no data volume removal)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/homelab/scripts/cleanup-disk.sh
+Nice=10
+IOSchedulingClass=idle

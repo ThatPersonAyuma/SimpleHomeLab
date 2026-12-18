@@ -1,0 +1,64 @@
+# database/postgres/docker-compose.yml — Shared PostgreSQL (Debian bookworm).
+# Managed by setup/08-database.sh and scripts/database-admin.sh.
+# Security invariants:
+#   * NO published ports (bridge network homelab-db is internal only).
+#   * Dedicated internal network; apps attach to homelab-db to reach DB.
+#   * mem_limit / cpus / restart / healthcheck / log rotation are mandatory.
+#   * Data persists in /opt/homelab/data/postgres (never auto-removed).
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-bookworm}
+    container_name: ${DB_CONTAINER:-homelab-postgres}
+    restart: unless-stopped
+    mem_limit: ${DB_MEM_LIMIT:-384m}
+    cpus: ${DB_CPUS:-0.50}
+    shm_size: ${DB_SHM_SIZE:-64m}
+    stop_grace_period: 30s
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-homelab_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_ADMIN_DB:-homelab_admin}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: UTC
+    command:
+      - postgres
+      - -c
+      - max_connections=${DB_MAX_CONNECTIONS:-60}
+      - -c
+      - shared_buffers=${DB_SHARED_BUFFERS:-128MB}
+      - -c
+      - effective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-256MB}
+      - -c
+      - work_mem=${DB_WORK_MEM:-2MB}
+      - -c
+      - maintenance_work_mem=${DB_MAINTENANCE_WORK_MEM:-32MB}
+      - -c
+      - wal_compression=on
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - listen_addresses=*
+    volumes:
+      - ${HOMELAB_ROOT:-/opt/homelab}/data/postgres:/var/lib/postgresql/data
+    networks:
+      - homelab-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "${DOCKER_LOG_MAX_SIZE:-10m}"
+        max-file: "${DOCKER_LOG_MAX_FILE:-3}"
+
+networks:
+  homelab-db:
+    name: homelab-db
+    driver: bridge
+    internal: true

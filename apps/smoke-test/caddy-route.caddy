@@ -1,0 +1,6 @@
+# smoke-test (public) — rendered by scripts/deploy-app.sh
+handle_path /smoke-test/* {
+	reverse_proxy 127.0.0.1:3001 {
+		header_up X-Forwarded-Prefix /smoke-test
+	}
+}

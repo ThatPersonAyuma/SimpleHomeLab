@@ -1,0 +1,6 @@
+# __APP__ (__TIER__) — rendered by scripts/deploy-app.sh
+handle_path /__APP__/* {
+	reverse_proxy 127.0.0.1:__PORT__ {
+		header_up X-Forwarded-Prefix /__APP__
+	}
+}

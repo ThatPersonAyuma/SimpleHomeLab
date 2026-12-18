@@ -1,0 +1,7 @@
+# proxy/conf.d/private/admin-api.caddy
+# Private path only (Caddy :8081, behind Tailscale Serve :8443).
+# Strips the /admin/api prefix before proxying to the Python wrapper.
+# Never import this file from the public :8080 listener.
+handle_path /admin/api/* {
+	reverse_proxy 127.0.0.1:4002
+}

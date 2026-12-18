@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily homelab disk cleanup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target

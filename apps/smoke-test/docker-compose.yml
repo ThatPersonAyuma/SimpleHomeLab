@@ -1,0 +1,23 @@
+services:
+  smoke-test:
+    build: .
+    image: homelab/smoke-test:local
+    container_name: smoke-test
+    restart: unless-stopped
+    mem_limit: ${MEM_LIMIT:-64m}
+    cpus: ${CPU_LIMIT:-0.25}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3001}:${CONTAINER_PORT:-8000}"
+    environment:
+      TZ: UTC
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "${DOCKER_LOG_MAX_SIZE:-10m}"
+        max-file: "${DOCKER_LOG_MAX_FILE:-3}"

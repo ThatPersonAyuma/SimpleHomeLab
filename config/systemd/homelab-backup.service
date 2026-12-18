@@ -1,0 +1,9 @@
+[Unit]
+Description=Homelab config + SQLite snapshot backup (retention 5)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/homelab/scripts/backup-config.sh
+Nice=10
+IOSchedulingClass=idle
